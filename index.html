@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AudioExtract | Pro Tool</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- VARIABLES GLOBALES (MODE CLAIR PAR DÉFAUT) --- */
+        :root {
+            --bg-base:      #F4F4F5;
+            --bg-surface:   #FFFFFF;
+            --bg-elevated:  #FFFFFF;
+            
+            --accent-main:  #F97316;
+            --accent-hover: #EA580C;
+            --accent-light: #FFF7ED;
+            
+            --text-main:    #09090B;
+            --text-muted:   #52525B;
+            --text-dim:     #A1A1AA;
+            
+            --border-dim:   #E4E4E7;
+            --border-lit:   #D4D4D8;
+            
+            --btn-primary-bg: #09090B;
+            --btn-primary-hover: #000000;
+            --btn-primary-text: #FFFFFF;
+            
+            --success:      #059669;
+            --success-bg:   #ECFDF5;
+            --success-border: #A7F3D0;
+            
+            --danger:       #DC2626;
+            --danger-bg:    #FEF2F2;
+            --danger-border: #FECACA;
+            
+            --radius-sm:    6px;
+            --radius:       12px;
+            --radius-lg:    16px;
+            
+            --grid-color:   rgba(228, 228, 231, 1); /* border-dim */
+            --header-bg:    rgba(255, 255, 255, 0.9);
+            --shadow-card:  0 10px 30px -10px rgba(0,0,0,0.08);
+            --shadow-btn:   0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        /* --- VARIABLES MODE SOMBRE --- */
+        [data-theme="dark"] {
+            --bg-base:      #09090B;
+            --bg-surface:   #18181B;
+            --bg-elevated:  #27272A;
+            
+            --accent-light: rgba(249, 115, 22, 0.1);
+            
+            --text-main:    #FAFAFA;
+            --text-muted:   #A1A1AA;
+            --text-dim:     #52525B;
+            
+            --border-dim:   #27272A;
+            --border-lit:   #3F3F46;
+            
+            --btn-primary-bg: var(--accent-main);
+            --btn-primary-hover: var(--accent-hover);
+            --btn-primary-text: #FFFFFF;
+            
+            --success:      #10B981;
+            --success-bg:   rgba(16, 185, 129, 0.1);
+            --success-border: #059669;
+            
+            --danger:       #EF4444;
+            --danger-bg:    rgba(239, 68, 68, 0.1);
+            --danger-border: #DC2626;
+
+            --grid-color:   rgba(39, 39, 42, 1); /* border-dim dark */
+            --header-bg:    rgba(9, 9, 11, 0.8);
+            --shadow-card:  0 25px 50px -12px rgba(0,0,0,0.5);
+            --shadow-btn:   0 0 15px rgba(249, 115, 22, 0.3);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: 'Manrope', sans-serif;
+            font-weight: 400;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: radial-gradient(var(--grid-color) 1px, transparent 1px);
+            background-size: 24px 24px;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* HEADER */
+        header {
+            padding: 1rem 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-dim);
+            background: var(--header-bg);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+
+        .logo-icon {
+            width: 32px; height: 32px;
+            background: var(--accent-main);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(249, 115, 22, 0.3);
+        }
+        .logo-icon svg { width: 18px; height: 18px; color: white; }
+
+        .logo-text { 
+            font-family: 'Space Grotesk', sans-serif; 
+            font-size: 1.25rem; 
+            font-weight: 700; 
+            color: var(--text-main); 
+            letter-spacing: -0.02em;
+        }
+        .logo-text span { color: var(--accent-main); }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .theme-toggle {
+            background: transparent;
+            border: 1px solid var(--border-lit);
+            color: var(--text-muted);
+            border-radius: 8px;
+            width: 32px; height: 32px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .theme-toggle:hover {
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border-color: var(--accent-main);
+        }
+        .theme-toggle svg { width: 16px; height: 16px; }
+
+        .header-badge {
+            font-family: 'Space Grotesk', monospace;
+            font-size: 0.7rem; font-weight: 700;
+            color: var(--text-muted);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-lit);
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* MAIN */
+        main {
+            flex: 1;
+            max-width: 760px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 4rem 1.5rem 5rem;
+        }
+
+        /* PAGE TITLE */
+        .page-title { text-align: center; margin-bottom: 3.5rem; animation: fadeIn 0.5s ease-out both; }
+
+        .page-title h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            color: var(--text-main);
+            margin-bottom: 1rem;
+        }
+        .page-title h1 .blue { color: var(--accent-main); }
+        .page-title p { font-size: 1rem; color: var(--text-muted); line-height: 1.6; max-width: 520px; margin: 0 auto; }
+
+        /* HOW IT WORKS */
+        .how-it-works {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+            margin-bottom: 3.5rem; animation: fadeIn 0.5s 0.1s ease-out both;
+        }
+
+        .step-cell {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-dim);
+            padding: 1.5rem; border-radius: var(--radius);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
+        .step-cell:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.04); border-color: var(--border-lit); }
+        .step-num { font-family: 'Space Grotesk', sans-serif; font-size: 0.7rem; font-weight: 700; color: var(--text-dim); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1rem; }
+        .step-icon-wrap { color: var(--text-main); margin-bottom: 1rem; }
+        .step-icon-wrap svg { width: 24px; height: 24px; }
+        .step-cell h3 { font-size: 1rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.4rem; }
+        .step-cell p  { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+
+        /* APP CARD */
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-dim);
+            border-radius: var(--radius-lg);
+            padding: 2.5rem;
+            box-shadow: var(--shadow-card);
+            animation: fadeIn 0.5s 0.2s ease-out both;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* DROP ZONE */
+        .dropzone {
+            position: relative; border: 2px dashed var(--border-lit); border-radius: var(--radius);
+            padding: 3.5rem 2rem; text-align: center; cursor: pointer;
+            background: var(--bg-base); transition: all 0.2s ease; margin-bottom: 2rem;
+        }
+        .dropzone:hover, .dropzone.over { border-color: var(--accent-main); background: var(--accent-light); }
+        .dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+        .dz-icon {
+            width: 52px; height: 52px; background: var(--bg-surface); border: 1px solid var(--border-dim);
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 1.25rem; color: var(--text-main); box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            transition: all 0.3s;
+        }
+        .dropzone:hover .dz-icon { color: var(--accent-main); border-color: var(--accent-main); transform: scale(1.05); }
+        .dz-icon svg { width: 24px; height: 24px; }
+
+        .dz-title { font-size: 1.05rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.4rem; letter-spacing: -0.01em;}
+        .dz-sub   { font-size: 0.85rem; color: var(--text-muted); }
+        .dz-sub strong { color: var(--text-main); font-weight: 600; }
+
+        /* CONTROLS */
+        .controls {
+            display: none; align-items: center; gap: 1rem; margin-bottom: 2rem; padding: 0.75rem;
+            background: var(--bg-base); border: 1px solid var(--border-dim); border-radius: var(--radius);
+        }
+        .fmt-group {
+            display: flex; background: var(--bg-surface); border: 1px solid var(--border-dim);
+            border-radius: var(--radius-sm); overflow: hidden; padding: 0.25rem;
+        }
+        .fmt-btn {
+            padding: 0.5rem 1.25rem; font-size: 0.85rem; font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600; cursor: pointer; background: transparent; color: var(--text-muted);
+            border: none; border-radius: 4px; transition: all 0.2s;
+        }
+        .fmt-btn.active { background: var(--text-main); color: var(--bg-surface); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        [data-theme="dark"] .fmt-btn.active { background: var(--bg-elevated); color: var(--text-main); }
+        .fmt-btn:not(.active):hover { color: var(--text-main); }
+
+        .btn-start {
+            flex: 1; padding: 0.75rem 1.5rem;
+            background: var(--btn-primary-bg); color: var(--btn-primary-text);
+            border: none; border-radius: var(--radius-sm); font-size: 0.95rem; font-weight: 600;
+            cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        }
+        .btn-start:hover { background: var(--btn-primary-hover); box-shadow: var(--shadow-btn); }
+        .btn-start:active { transform: scale(0.98); }
+        .btn-start:disabled { background: var(--border-lit); color: var(--text-muted); cursor: not-allowed; box-shadow: none; }
+
+        /* FILE LIST */
+        .file-list { display: flex; flex-direction: column; gap: 0.75rem; }
+        .file-row {
+            border: 1px solid var(--border-dim); border-radius: var(--radius); padding: 1rem 1.25rem;
+            background: var(--bg-surface); transition: all 0.2s; animation: fadeIn 0.3s ease both;
+        }
+        .file-row.processing { border-color: var(--accent-main); background: var(--accent-light); }
+        .file-row.done   { border-color: var(--success-border); background: var(--success-bg); }
+        .file-row.failed { border-color: var(--danger-border); background: var(--danger-bg); }
+
+        .row-top { display: flex; align-items: center; gap: 1rem; }
+        .row-top.has-bar { margin-bottom: 1rem; }
+        .file-thumb {
+            width: 38px; height: 38px; background: var(--bg-base); border: 1px solid var(--border-dim);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); flex-shrink: 0;
+        }
+        .file-row.processing .file-thumb { color: var(--accent-main); border-color: var(--accent-main); background: var(--bg-surface); }
+        .file-row.done .file-thumb { color: var(--success); border-color: var(--success-border); background: var(--bg-surface); }
+        .file-thumb svg { width: 18px; height: 18px; }
+        .file-meta { flex: 1; min-width: 0; }
+        .fname { font-size: 0.9rem; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fsize { font-family: 'Space Grotesk', monospace; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem; }
+        .row-actions { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+
+        .badge { font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 4px; display: flex; align-items: center; gap: 0.4rem; }
+        .badge.wait    { background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border-lit); }
+        .badge.process { background: var(--bg-surface); color: var(--accent-main); border: 1px solid var(--accent-main); }
+        .badge.ok      { background: var(--bg-surface); color: var(--success); border: 1px solid var(--success-border); }
+        .badge.err     { background: var(--bg-surface); color: var(--danger); border: 1px solid var(--danger-border); }
+        .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+        .badge.process .badge-dot { animation: blink 1s ease infinite; }
+        @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+        /* PROGRESS */
+        .progress-wrap { display: none; }
+        .progress-wrap.visible { display: block; }
+        .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+        .progress-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 500;}
+        .progress-pct { font-family: 'Space Grotesk', monospace; font-size: 0.85rem; font-weight: 700; color: var(--accent-main); }
+        .progress-track { height: 6px; background: var(--bg-base); border-radius: 3px; overflow: hidden; border: 1px solid var(--border-dim); }
+        .progress-fill { height: 100%; background: var(--accent-main); width: 0%; transition: width 0.2s linear; }
+
+        /* ACTION BUTTONS */
+        .btn-dl {
+            display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem;
+            background: var(--success); color: #FFFFFF; border: 1px solid var(--success);
+            border-radius: 4px; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: all 0.2s;
+        }
+        .btn-dl:hover { background: #047857; }
+        [data-theme="dark"] .btn-dl { background: var(--success-bg); color: var(--success); }
+        [data-theme="dark"] .btn-dl:hover { background: var(--success); color: var(--bg-base); }
+
+        .btn-retry {
+            display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem;
+            background: var(--bg-surface); color: var(--danger); border: 1px solid var(--danger-border);
+            border-radius: 4px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-retry:hover { background: var(--danger-bg); border-color: var(--danger); }
+        [data-theme="dark"] .btn-retry { background: transparent; }
+        [data-theme="dark"] .btn-retry:hover { background: var(--danger); color: var(--text-main); }
+
+        /* FOOTER */
+        footer {
+            border-top: 1px solid var(--border-dim); padding: 1.5rem 3rem;
+            display: flex; align-items: center; justify-content: space-between; background: var(--bg-surface);
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .footer-copy { font-size: 0.85rem; color: var(--text-muted); }
+        .footer-copy strong { color: var(--text-main); font-weight: 700; }
+
+        .wa-btn {
+            display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.25rem;
+            background: var(--bg-surface); color: #128C7E; border: 1px solid #D1FAE5;
+            border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; text-decoration: none;
+            transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .wa-btn:hover { background: #25D366; color: #FFFFFF; border-color: #25D366; }
+        [data-theme="dark"] .wa-btn { background: rgba(37, 211, 102, 0.1); border-color: rgba(37, 211, 102, 0.3); color: #25D366; }
+        [data-theme="dark"] .wa-btn:hover { background: #25D366; color: var(--bg-base); }
+        .wa-btn svg { width: 16px; height: 16px; }
+
+        @media (max-width: 640px) {
+            header { padding: 1rem 1.5rem; }
+            main { padding: 2rem 1rem 4rem; }
+            footer { padding: 1.5rem; flex-direction: column; gap: 1rem; align-items: flex-start; }
+            .how-it-works { grid-template-columns: 1fr; gap: 1rem; }
+            .card { padding: 1.5rem; }
+            .controls { flex-direction: column; align-items: stretch; }
+            .dropzone { padding: 2.5rem 1.5rem; }
+            .row-top { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+            .row-actions { width: 100%; justify-content: space-between; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <div class="logo-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+            </svg>
+        </div>
+        <span class="logo-text">Audio<span>Extract</span></span>
+    </div>
+    <div class="header-actions">
+        <!-- Bouton Theme Toggle -->
+        <button class="theme-toggle" id="themeToggle" aria-label="Changer le thème">
+            <!-- Icône Lune (affichée en mode clair) -->
+            <svg id="icon-moon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display: block;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+            </svg>
+            <!-- Icône Soleil (affichée en mode sombre) -->
+            <svg id="icon-sun" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display: none;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+        </button>
+        <span class="header-badge">CLIENT-SIDE</span>
+    </div>
+</header>
+
+<main>
+
+    <div class="page-title">
+        <h1>Extrayez l'audio<br>de vos <span class="blue">vidéos</span></h1>
+        <p>Aucun fichier envoyé sur internet. Conversion puissante et locale sur votre appareil, avec progression en temps réel.</p>
+    </div>
+
+    <div class="how-it-works">
+        <div class="step-cell">
+            <div class="step-num">Étape 01</div>
+            <div class="step-icon-wrap">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            </div>
+            <h3>Importation</h3>
+            <p>Glissez vos fichiers. Formats supportés : MP4, MKV, AVI, MOV.</p>
+        </div>
+        <div class="step-cell">
+            <div class="step-num">Étape 02</div>
+            <div class="step-icon-wrap">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            </div>
+            <h3>Configuration</h3>
+            <p>Encodeur MP3 128kbps ou format WAV brut (Lossless).</p>
+        </div>
+        <div class="step-cell">
+            <div class="step-num">Étape 03</div>
+            <div class="step-icon-wrap">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            </div>
+            <h3>Extraction</h3>
+            <p>Traitement via l'API Web Audio de votre navigateur.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept="video/*" multiple>
+            <div class="dz-icon">
+                <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+                </svg>
+            </div>
+            <div class="dz-title">Déposez vos vidéos ici</div>
+            <div class="dz-sub">ou cliquez pour parcourir &nbsp;·&nbsp; <strong>Fichiers Locaux</strong></div>
+        </div>
+
+        <div class="controls" id="controls">
+            <div class="fmt-group">
+                <button class="fmt-btn active" data-fmt="mp3">MP3</button>
+                <button class="fmt-btn" data-fmt="wav">WAV</button>
+            </div>
+            <button class="btn-start" id="startBtn">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Initialiser l'extraction
+            </button>
+        </div>
+
+        <div class="file-list" id="fileList"></div>
+    </div>
+
+</main>
+
+<footer>
+    <p class="footer-copy">&copy; 2026 — <strong>Pazingba Eddie Christian SAWADOGO</strong></p>
+    <a href="https://wa.me/22667969761" target="_blank" class="wa-btn">
+        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 0C5.383 0 0 5.383 0 12.031c0 2.128.552 4.195 1.6 6.02L.031 24l6.105-1.597c1.764.986 3.765 1.507 5.895 1.507 6.648 0 12.031-5.383 12.031-12.031C24.062 5.383 18.679 0 12.031 0zm5.518 16.472c-.302-.151-1.785-.882-2.062-.983-.277-.101-.48-.151-.682.151-.202.302-.781.983-.957 1.184-.176.202-.353.227-.655.076-.302-.151-1.275-.47-2.43-1.504-.897-.803-1.503-1.795-1.68-2.097-.176-.302-.019-.465.132-.616.136-.136.302-.353.453-.529.151-.176.202-.302.302-.504.101-.202.051-.378-.025-.529-.076-.151-.682-1.644-.934-2.25-.246-.593-.496-.513-.682-.522-.176-.008-.378-.008-.579-.008-.202 0-.529.076-.806.378-.277.302-1.058 1.033-1.058 2.52 0 1.487 1.083 2.923 1.234 3.125.151.202 2.13 3.254 5.161 4.561.72.311 1.281.497 1.719.636.723.23 1.382.197 1.902.12.583-.086 1.785-.729 2.036-1.435.252-.706.252-1.31.176-1.435-.075-.126-.277-.202-.579-.353z"/></svg>
+        WhatsApp
+    </a>
+</footer>
+
+<script>
+// --- GESTION DU THEME SOMBRE/CLAIR ---
+const themeToggleBtn = document.getElementById('themeToggle');
+const iconMoon = document.getElementById('icon-moon');
+const iconSun = document.getElementById('icon-sun');
+
+// Vérifier les préférences sauvegardées ou le système
+const savedTheme = localStorage.getItem('theme') || 
+                   (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    if (theme === 'dark') {
+        iconMoon.style.display = 'none';
+        iconSun.style.display = 'block';
+    } else {
+        iconMoon.style.display = 'block';
+        iconSun.style.display = 'none';
+    }
+}
+
+// Appliquer au chargement
+applyTheme(savedTheme);
+
+// Écouteur sur le bouton
+themeToggleBtn.addEventListener('click', () => {
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('theme', newTheme);
+    applyTheme(newTheme);
+});
+// -------------------------------------
+
+const dropzone   = document.getElementById('dropzone');
+const fileInput  = document.getElementById('fileInput');
+const startBtn   = document.getElementById('startBtn');
+const fileListEl = document.getElementById('fileList');
+const controls   = document.getElementById('controls');
+const fmtBtns    = document.querySelectorAll('.fmt-btn');
+
+let filesData    = [];
+let isProcessing = false;
+let selectedFmt  = 'mp3';
+
+fmtBtns.forEach(b => b.addEventListener('click', () => {
+    fmtBtns.forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    selectedFmt = b.dataset.fmt;
+}));
+
+function fmtBytes(b) {
+    if (!b) return '—';
+    const k = 1024, u = ['o','Ko','Mo','Go'];
+    const i = Math.floor(Math.log(b) / Math.log(k));
+    return (b / Math.pow(k, i)).toFixed(1) + ' ' + u[i];
+}
+
+['dragenter','dragover','dragleave','drop'].forEach(e =>
+    dropzone.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); }));
+['dragenter','dragover'].forEach(e => dropzone.addEventListener(e, () => dropzone.classList.add('over')));
+['dragleave','drop'].forEach(e => dropzone.addEventListener(e, () => dropzone.classList.remove('over')));
+dropzone.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+fileInput.addEventListener('change', e => addFiles(e.target.files));
+
+function addFiles(files) {
+    Array.from(files).forEach(f => {
+        if (!f.type.startsWith('video/')) return;
+        filesData.push({ id: crypto.randomUUID(), file: f, status: 'attente', progress: 0, url: null, name: null });
+    });
+    render();
+}
+
+function render() {
+    fileListEl.innerHTML = '';
+    controls.style.display = filesData.length ? 'flex' : 'none';
+    filesData.forEach(d => {
+        const row = document.createElement('div');
+        row.className = 'file-row';
+        row.id = 'row-' + d.id;
+        if (d.status === 'cours')   row.classList.add('processing');
+        if (d.status === 'termine') row.classList.add('done');
+        if (d.status === 'erreur')  row.classList.add('failed');
+
+        const hasBar = d.status === 'cours';
+        const badgeMap = {
+            attente: `<span class="badge wait"><span class="badge-dot"></span>Attente</span>`,
+            cours:   `<span class="badge process"><span class="badge-dot"></span>Encodage…</span>`,
+            termine: `<span class="badge ok"><span class="badge-dot"></span>Succès</span>`,
+            erreur:  `<span class="badge err"><span class="badge-dot"></span>Échec</span>`
+        };
+
+        let actionHtml = '';
+        if (d.status === 'termine')
+            actionHtml = `<a class="btn-dl" href="${d.url}" download="${d.name}">
+                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Sauvegarder
+            </a>`;
+        else if (d.status === 'erreur')
+            actionHtml = `<button class="btn-retry" onclick="retry('${d.id}')">
+                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Relancer
+            </button>`;
+
+        row.innerHTML = `
+            <div class="row-top${hasBar ? ' has-bar' : ''}">
+                <div class="file-thumb">
+                    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                </div>
+                <div class="file-meta">
+                    <div class="fname" title="${d.file.name}">${d.file.name}</div>
+                    <div class="fsize">${fmtBytes(d.file.size)}</div>
+                </div>
+                <div class="row-actions">
+                    ${badgeMap[d.status]}
+                    ${actionHtml}
+                </div>
+            </div>
+            <div class="progress-wrap${hasBar ? ' visible' : ''}" id="pw-${d.id}">
+                <div class="progress-header">
+                    <span class="progress-label">Traitement du signal audio…</span>
+                    <span class="progress-pct" id="pct-${d.id}">${d.progress}%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="fill-${d.id}" style="width:${d.progress}%"></div>
+                </div>
+            </div>
+        `;
+        fileListEl.appendChild(row);
+    });
+}
+
+function updateProgress(id, pct) {
+    const fill = document.getElementById('fill-' + id);
+    const pctEl = document.getElementById('pct-' + id);
+    if (fill)  fill.style.width  = pct + '%';
+    if (pctEl) pctEl.textContent = Math.round(pct) + '%';
+}
+
+window.retry = function(id) {
+    const d = filesData.find(f => f.id === id);
+    if (d) { d.status = 'attente'; d.progress = 0; render(); processQueue(); }
+};
+
+startBtn.addEventListener('click', processQueue);
+
+async function processQueue() {
+    if (isProcessing) return;
+    isProcessing = true;
+    startBtn.disabled = true;
+    startBtn.innerHTML = `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg> Opération en cours…`;
+
+    for (const d of filesData) {
+        if (d.status !== 'attente') continue;
+        d.status = 'cours'; d.progress = 0;
+        render();
+        await new Promise(r => setTimeout(r, 80));
+        try {
+            const res = await extractAudio(d.file, selectedFmt, p => {
+                d.progress = p;
+                updateProgress(d.id, p);
+            });
+            d.status = 'termine'; d.url = res.url; d.name = res.name; d.progress = 100;
+            autoDownload(res.url, res.name);
+        } catch(e) {
+            console.error(e); d.status = 'erreur';
+        }
+        render();
+    }
+
+    isProcessing = false;
+    startBtn.disabled = false;
+    startBtn.innerHTML = `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" stroke-linecap="round" stroke-linejoin="round"/></svg> Nouvelle extraction`;
+}
+
+function autoDownload(url, name) {
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => document.body.removeChild(a), 200);
+}
+
+async function extractAudio(file, fmt, onProgress) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = async e => {
+            try {
+                onProgress(5);
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                onProgress(15);
+                const buf = await ctx.decodeAudioData(e.target.result);
+                onProgress(35);
+                const blob = fmt === 'mp3' ? await toMp3(buf, onProgress) : toWav(buf, onProgress);
+                onProgress(100);
+                const ext = fmt === 'mp3' ? '.mp3' : '.wav';
+                resolve({ url: URL.createObjectURL(blob), name: file.name.replace(/\.[^/.]+$/, '') + ext });
+            } catch(err) { reject(err); }
+        };
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+    });
+}
+
+async function toMp3(buf, onProgress) {
+    const ch  = buf.numberOfChannels > 1 ? 2 : 1;
+    const enc = new lamejs.Mp3Encoder(ch, buf.sampleRate, 128);
+    const out = [];
+    const L   = toInt16(buf.getChannelData(0));
+    const R   = ch === 2 ? toInt16(buf.getChannelData(1)) : L;
+    const blk = 1152, total = L.length;
+
+    for (let i = 0; i < total; i += blk) {
+        const mp3 = ch === 2
+            ? enc.encodeBuffer(L.subarray(i, i+blk), R.subarray(i, i+blk))
+            : enc.encodeBuffer(L.subarray(i, i+blk));
+        if (mp3.length) out.push(mp3);
+        onProgress(35 + Math.round((i / total) * 58));
+        if ((i / blk) % 40 === 0) await new Promise(r => setTimeout(r, 0));
+    }
+    const tail = enc.flush();
+    if (tail.length) out.push(tail);
+    return new Blob(out, { type: 'audio/mpeg' });
+}
+
+function toInt16(f32) {
+    const i16 = new Int16Array(f32.length);
+    for (let i = 0; i < f32.length; i++)
+        i16[i] = Math.max(-32768, Math.min(32767, f32[i] * (f32[i] < 0 ? 32768 : 32767)));
+    return i16;
+}
+
+function toWav(buf, onProgress) {
+    const ch  = buf.numberOfChannels;
+    const len = buf.length * ch * 2 + 44;
+    const ab  = new ArrayBuffer(len);
+    const v   = new DataView(ab);
+    v.setUint32(0,0x46464952,true); v.setUint32(4,len-8,true); v.setUint32(8,0x45564157,true);
+    v.setUint32(12,0x20746d66,true); v.setUint32(16,16,true);
+    v.setUint16(20,1,true); v.setUint16(22,ch,true); v.setUint32(24,buf.sampleRate,true);
+    v.setUint32(28,buf.sampleRate*ch*2,true); v.setUint16(32,ch*2,true); v.setUint16(34,16,true);
+    v.setUint32(36,0x61746164,true); v.setUint32(40,len-44,true);
+    const chs = Array.from({length:ch},(_,i)=>buf.getChannelData(i));
+    let pos=44, off=0;
+    while(pos<len){
+        for(let i=0;i<ch;i++){
+            const s=Math.max(-1,Math.min(1,chs[i][off]));
+            v.setInt16(pos,(s<0?s*32768:s*32767)|0,true); pos+=2;
+        }
+        off++;
+    }
+    onProgress(90);
+    return new Blob([ab],{type:'audio/wav'});
+}
+</script>
+</body>
+</html>
