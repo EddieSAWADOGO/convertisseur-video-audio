@@ -153,18 +153,6 @@
         }
         .theme-toggle svg { width: 16px; height: 16px; }
 
-        .header-badge {
-            font-family: 'Space Grotesk', monospace;
-            font-size: 0.7rem; font-weight: 700;
-            color: var(--text-muted);
-            background: var(--bg-surface);
-            border: 1px solid var(--border-lit);
-            padding: 0.3rem 0.8rem;
-            border-radius: 4px;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-        }
-
         /* MAIN */
         main {
             flex: 1;
@@ -333,6 +321,15 @@
         [data-theme="dark"] .btn-retry { background: transparent; }
         [data-theme="dark"] .btn-retry:hover { background: var(--danger); color: var(--text-main); }
 
+        /* BOUTON SUPPRIMER (Nouveau) */
+        .btn-remove {
+            display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem;
+            background: transparent; color: var(--text-muted); border: 1px solid transparent;
+            border-radius: 4px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-remove:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+        [data-theme="dark"] .btn-remove:hover { background: var(--danger); color: var(--text-main); }
+
         /* FOOTER */
         footer {
             border-top: 1px solid var(--border-dim); padding: 1.5rem 3rem;
@@ -356,12 +353,13 @@
         @media (max-width: 640px) {
             header { padding: 1rem 1.5rem; }
             main { padding: 2rem 1rem 4rem; }
-            footer { padding: 1.5rem; flex-direction: column; gap: 1rem; align-items: flex-start; }
+            footer { padding: 1.5rem; flex-direction: column; gap: 1rem; align-items: center; text-align: center; }
             .how-it-works { grid-template-columns: 1fr; gap: 1rem; }
             .card { padding: 1.5rem; }
             .controls { flex-direction: column; align-items: stretch; }
             .dropzone { padding: 2.5rem 1.5rem; }
             .row-top { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+            .file-meta { width: 100%; }
             .row-actions { width: 100%; justify-content: space-between; }
         }
     </style>
@@ -389,7 +387,6 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
             </svg>
         </button>
-        <span class="header-badge">CLIENT-SIDE</span>
     </div>
 </header>
 
@@ -535,9 +532,16 @@ function addFiles(files) {
     render();
 }
 
+// NOUVEAU : Fonction pour retirer une vidéo de la liste
+window.removeFile = function(id) {
+    filesData = filesData.filter(f => f.id !== id);
+    render();
+};
+
 function render() {
     fileListEl.innerHTML = '';
     controls.style.display = filesData.length ? 'flex' : 'none';
+    
     filesData.forEach(d => {
         const row = document.createElement('div');
         row.className = 'file-row';
@@ -555,16 +559,26 @@ function render() {
         };
 
         let actionHtml = '';
-        if (d.status === 'termine')
+        
+        // NOUVEAU : Bouton pour retirer la vidéo
+        if (d.status === 'attente') {
+            actionHtml = `<button class="btn-remove" onclick="removeFile('${d.id}')" title="Retirer ce fichier">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                Retirer
+            </button>`;
+        }
+        else if (d.status === 'termine') {
             actionHtml = `<a class="btn-dl" href="${d.url}" download="${d.name}">
                 <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 Sauvegarder
             </a>`;
-        else if (d.status === 'erreur')
+        }
+        else if (d.status === 'erreur') {
             actionHtml = `<button class="btn-retry" onclick="retry('${d.id}')">
                 <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                 Relancer
             </button>`;
+        }
 
         row.innerHTML = `
             <div class="row-top${hasBar ? ' has-bar' : ''}">
@@ -656,8 +670,12 @@ async function extractAudio(file, fmt, onProgress) {
                 onProgress(35);
                 const blob = fmt === 'mp3' ? await toMp3(buf, onProgress) : toWav(buf, onProgress);
                 onProgress(100);
+                
+                // Maintien STRICT du nom de fichier original
+                const lastDot = file.name.lastIndexOf('.');
+                const baseName = lastDot !== -1 ? file.name.substring(0, lastDot) : file.name;
                 const ext = fmt === 'mp3' ? '.mp3' : '.wav';
-                resolve({ url: URL.createObjectURL(blob), name: file.name.replace(/\.[^/.]+$/, '') + ext });
+                resolve({ url: URL.createObjectURL(blob), name: baseName + ext });
             } catch(err) { reject(err); }
         };
         reader.onerror = reject;
